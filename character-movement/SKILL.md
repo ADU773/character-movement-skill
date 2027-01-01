@@ -17,7 +17,12 @@ Motion warping and full ragdoll are the two deliberate exceptions, where an acti
 ## Workflow
 
 1. **Look first.** Find the engine and version, rig (biped, quadruped, bone names), existing controller, available clips, and target platform. Extend the existing controller rather than adding a second one that fights it.
-2. **Prefer the engine's feature** over custom code when it does the job (see Engine map). Use the snippets below where it does not.
+2. **Open the guide for the engine**, and only that one. Each maps all 15 techniques to the engine, lists its traps, and comes with scripts to copy from `assets/` and adapt instead of rewriting them:
+   - Unity: [references/unity.md](references/unity.md)
+   - Roblox: [references/roblox.md](references/roblox.md)
+   - Godot: [references/godot.md](references/godot.md)
+   - Unreal: [references/unreal.md](references/unreal.md)
+   - Anything else: use the snippets below.
 3. **Check what the clips already contain.** Mocap usually has counter rotation, overlap and anticipation baked in. Adding them again makes the character wobble. Measure, then add only what is missing.
 4. **Build in this order**, running the game after each group, because later groups hide mistakes in earlier ones:
    - Foundation: initialisation, gait, stride warping
@@ -28,7 +33,7 @@ Motion warping and full ragdoll are the two deliberate exceptions, where an acti
 5. **Cover all 15.** They support each other: stride warping without foot locking still slides, and landing recovery without leg IK pushes feet through the floor. If one truly cannot apply (hand IK on a snake, ragdoll in a 2D sprite game), say so and why instead of dropping it silently. For 2D or handless characters, use the nearest equivalent first, such as squash and stretch for landing recovery.
 6. **Verify** with the checklist at the end and report the status of each technique.
 
-Put all tuning values in one place the designer can edit. The numbers below are starting points for a 1.8 m human in metres and seconds; scale distances by leg length, and convert units (Unreal uses cm, Roblox uses studs).
+Put all tuning values in one place the designer can edit. The numbers below are starting points for a 1.8 m human in metres and seconds; scale distances by leg length, and convert units (Unreal uses cm, Roblox uses studs). Confirm engine feature names against the installed version, because they change.
 
 ## Frame order
 
@@ -44,7 +49,7 @@ Most jitter comes from running correct steps in the wrong order. Each step uses 
 | 6 | Solve arms | hand IK |
 | 7 | Drive physics towards the finished pose | active ragdoll |
 
-Legs come after the pelvis because moving the pelvis moves the feet. Hands come after the spine for the same reason.
+Legs come after the pelvis because moving the pelvis moves the feet. Read where the animated feet are before step 3, and solve the legs back to those points in step 5. Hands come after the spine for the same reason.
 
 Run step 1 in the fixed physics step and interpolate the body for rendering. Run steps 2 to 6 once per rendered frame after the engine's animation update, otherwise the animator overwrites them. Step 7 applies the latest pose in the physics step.
 
@@ -235,7 +240,7 @@ Why: a body must tilt towards its acceleration to stay balanced. Lean makes spee
 
 - Angle: `atan(acceleration / g)` in the body's local space, once for sideways and once for forward. For turning, sideways acceleration is `speed * yaw_rate` in radians.
 - Use about half the physical angle and clamp to 12 to 15°. Arcade games can go further.
-- Lean into the turn, forwards when accelerating and backwards when braking. Test the signs on screen, as axis conventions differ between engines.
+- Lean into the turn, forwards when accelerating and backwards when braking. Rotating about `cross(up, acceleration)` by a positive angle always tilts towards the acceleration, whichever way the engine's axes point.
 - Smooth with `spring` at omega 8 to 12. Raw acceleration is noisy.
 - Apply it as an additive layer on top of the current pose, split between pelvis and spine. Pivot near the feet, and keep the head mostly level.
 
@@ -295,6 +300,7 @@ Why: hands that miss the weapon, ledge or door handle break the illusion at the 
 Why: motors pull a physical body towards the animated pose, so hits and stumbles are unique but the character still tries to stand.
 
 - Drive each joint towards the finished pose with the engine's joint motor or drive. These are more stable than adding torques by hand.
+- Pull the bodies towards their animated positions as well as their rotations. Rotation alone cannot hold a torso up against gravity.
 - If you must do it by hand: `angular_acceleration = omega² * error - 2 * omega * angular_velocity`. Keep `omega * dt` under 0.5, which means omega below 30 at 60 Hz, or it will explode.
 - Keep the capsule in charge during normal play. Use physics on the upper body for light hits, and the full body only for knockdowns and death.
 - On impact, drop motor strength near the hit bone to about 10 to 30%, then ramp it back over 0.3 to 0.6 s.
@@ -319,21 +325,6 @@ Optimise after profiling, but these are safe from the start:
 - Allocate nothing per frame. Reuse buffers and ray results.
 - Put ragdoll bodies to sleep or remove them when inactive.
 - Gameplay must not depend on the tier: hitboxes, speed and jump height stay the same.
-
-## Engine map
-
-Names change between versions, so confirm them against the project's installed version before using them.
-
-| | Unity | Unreal | Roblox | Godot 4 | three.js |
-|---|---|---|---|---|---|
-| Gait | Blend Tree | Blend Space, sync markers | `AnimationTrack:AdjustSpeed`, `AdjustWeight` | `AnimationTree` BlendSpace | `AnimationMixer`, synced action times |
-| Stride warping | custom with IK | Stride Warping node | custom with `IKControl` | custom modifier | custom |
-| Lean | additive layer | Apply Additive | `Motor6D.Transform` | Add2 node | `AnimationUtils.makeClipAdditive` |
-| Foot and hand IK | Animation Rigging, `OnAnimatorIK` | Foot Placement, Two Bone IK, Control Rig | `IKControl` | `SkeletonModifier3D` | `two_bone_ik` above |
-| Overlap | spring bones, Cloth | AnimDynamics, RigidBody node | custom spring | `SpringBoneSimulator3D` | custom spring |
-| Motion warping | `Animator.MatchTarget` | Motion Warping plugin | custom | custom | custom |
-| Active ragdoll | `ConfigurableJoint` slerp drive | Physical Animation Component | `BallSocketConstraint` with `AlignOrientation` | `PhysicalBoneSimulator3D` | physics library joint motors |
-| Pose edits run in | `LateUpdate` | Anim Graph | `RunService.PreSimulation` | `SkeletonModifier3D` | after `mixer.update` |
 
 ## Checklist
 
