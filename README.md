@@ -23,9 +23,33 @@ How far the scripts have been tested:
 
 ## Install
 
-**Claude Code:** copy the `character-movement` folder into `~/.claude/skills/` (all projects) or `.claude/skills/` (one project).
+### Claude Code
 
-**Other models:** paste the contents of [`character-movement/SKILL.md`](character-movement/SKILL.md) and the guide for your engine into the model's instructions, and give it the scripts for that engine.
+macOS or Linux:
+
+```bash
+git clone https://github.com/ADU773/character-movement-skill.git
+mkdir -p ~/.claude/skills
+cp -r character-movement-skill/character-movement ~/.claude/skills/
+```
+
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/ADU773/character-movement-skill.git
+New-Item -ItemType Directory -Force "$HOME\.claude\skills"
+Copy-Item -Recurse -Force character-movement-skill\character-movement "$HOME\.claude\skills\"
+```
+
+Start a new Claude Code session, then type `/character-movement` or just describe what you want.
+
+To install it for one project only, copy the folder into that project's `.claude/skills/` instead.
+
+To update, run `git pull` inside `character-movement-skill`, then run the copy command again from the folder above it.
+
+### Other models
+
+Paste the contents of [`character-movement/SKILL.md`](character-movement/SKILL.md) and the guide for your engine into the model's instructions, and give it the scripts for that engine.
 
 ## Use
 
